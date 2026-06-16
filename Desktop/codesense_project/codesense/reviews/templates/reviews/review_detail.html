@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CodeSense - Review Timer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div class="p-8">
+        <div class="bg-white shadow rounded-lg p-6">
+            <h1 class="text-2xl font-bold mb-4">Code Review Session</h1>
+            <p class="mb-4">PR: {{ session.pr_url }}</p>
+            <div class="text-6xl font-mono text-center my-8" id="timer">00:00</div>
+            <button id="completeBtn" class="w-full bg-green-600 text-white p-3 rounded-lg text-lg">
+                Complete Review
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        let startTime = new Date("{{ session.start_time|date:'c' }}");
+        let sessionId = {{ session.id }};
+        
+        function updateTimer() {
+            let now = new Date();
+            let diff = Math.floor((now - startTime) / 1000);
+            let minutes = Math.floor(diff / 60);
+            let seconds = diff % 60;
+            document.getElementById('timer').innerText = 
+                `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+        }
+        
+        document.getElementById('completeBtn').onclick = function() {
+            fetch('/api/track-time/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    action: 'complete'
+                })
+            }).then(() => {
+                window.location.href = '/';
+            });
+        };
+        
+        setInterval(updateTimer, 1000);
+        updateTimer();
+    </script>
+</body>
+</html>

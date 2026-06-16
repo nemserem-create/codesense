@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeSense - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-3">
+                    <span class="text-2xl">🔍</span>
+                    <span class="font-bold text-xl text-purple-600">CodeSense</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-700">{{ user.username }}</span>
+                    <a href="/accounts/logout/" class="text-red-500 hover:text-red-700">Logout</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Welcome Banner -->
+        <div class="bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl p-6 text-white mb-6">
+            <h1 class="text-2xl font-bold">Welcome back, {{ user.username }}! 👋</h1>
+            <p>Protect your cognitive health while reviewing code.</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="bg-white rounded-xl shadow p-6 text-center">
+                <div class="text-4xl font-bold text-purple-600">{{ total_minutes }}</div>
+                <div class="text-gray-600">Minutes Today</div>
+            </div>
+            <div class="bg-white rounded-xl shadow p-6 text-center">
+                <div class="text-4xl font-bold text-blue-600">{{ session_count }}</div>
+                <div class="text-gray-600">Sessions Today</div>
+            </div>
+            <div class="bg-white rounded-xl shadow p-6 text-center">
+                <div class="text-4xl font-bold text-{{ fatigue_color }}-600">{{ fatigue_icon }}</div>
+                <div class="text-gray-600">{{ fatigue_message }}</div>
+            </div>
+        </div>
+
+        <!-- Active Session Alert -->
+        {% if active_session %}
+        <div class="bg-yellow-50 border-l-4 border-yellow-400 rounded-xl p-6 mb-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h3 class="text-xl font-bold text-yellow-800">Active Review Session</h3>
+                    <p class="text-yellow-700">Currently reviewing PR #{{ active_session.pr_number }}</p>
+                    <p class="text-sm text-yellow-600">Started at {{ active_session.start_time|time:"H:i" }}</p>
+                </div>
+                <a href="{% url 'review_detail' active_session.id %}" class="bg-yellow-500 text-white px-6 py-2 rounded-lg hover:bg-yellow-600">
+                    Continue Reviewing →
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Start New Review -->
+        <div class="bg-white rounded-xl shadow p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4">Start New Code Review</h3>
+            <form method="POST" action="{% url 'start_review' %}">
+                {% csrf_token %}
+                <input type="url" name="pr_url" required 
+                       placeholder="https://github.com/owner/repo/pull/123"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-4">
+                <button type="submit" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700">
+                    Start Timer →
+                </button>
+            </form>
+            <p class="text-xs text-gray-500 mt-2">Paste any GitHub pull request URL to begin tracking</p>
+        </div>
+
+        <!-- Today's Sessions List -->
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b">
+                <h3 class="text-lg font-bold text-gray-900">Today's Sessions</h3>
+            </div>
+            <div class="divide-y divide-gray-200">
+                {% if today_sessions %}
+                    {% for session in today_sessions %}
+                    <div class="px-6 py-4 flex justify-between items-center hover:bg-gray-50">
+                        <div>
+                            <p class="font-medium text-gray-900">{{ session.repo_name }} #{{ session.pr_number }}</p>
+                            <p class="text-sm text-gray-500">Started at {{ session.start_time|date:"H:i" }}</p>
+                            {% if session.end_time %}
+                            <p class="text-xs text-gray-400">Completed at {{ session.end_time|date:"H:i" }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <span class="text-lg font-bold text-gray-900">{{ session.duration_minutes }} min</span>
+                            {% if session.duration_minutes >= 45 %}
+                                <span class="text-red-500 text-xl">⚠️</span>
+                            {% elif session.duration_minutes >= 25 %}
+                                <span class="text-yellow-500 text-xl">⚠️</span>
+                            {% else %}
+                                <span class="text-green-500 text-xl">✅</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="px-6 py-8 text-center text-gray-500">
+                        No review sessions yet today. Start your first review above!
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>
